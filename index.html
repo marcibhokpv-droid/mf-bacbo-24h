@@ -1,0 +1,255 @@
+!DOCTYPE html>
+
+<html lang="pt-BR">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>MF Bacbo 24H</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif;padding:20px}
+
+header{text-align:center;padding:22px 0}
+
+h1{color:#38bdf8;margin-bottom:5px}
+
+.sub{color:#94a3b8}
+
+.card{background:#172033;border:1px solid #29364d;border-radius:14px;padding:18px;margin:15px 0}
+
+h2{font-size:18px}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+
+.stat{text-align:center;background:#25334b;padding:14px 5px;border-radius:10px}
+
+.stat strong{display:block;font-size:25px;margin-bottom:5px}
+
+button{border:0;border-radius:9px;padding:14px;font-weight:bold;color:white;font-size:15px;cursor:pointer}
+
+.buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+
+.banker{background:#dc4545}.player{background:#2675df}.tie{background:#269b69}
+
+input{width:100%;padding:13px;border-radius:8px;border:1px solid #475569;background:#0b1020;color:white;margin:8px 0}
+
+.action{background:#0ea5e9;width:100%;margin-top:8px}
+
+.secondary{background:#475569;width:100%;margin-top:8px}
+
+.history{display:flex;flex-wrap:wrap;gap:7px}
+
+.ball{padding:10px;border-radius:8px;font-weight:bold}
+
+small{color:#94a3b8}
+
+footer{text-align:center;color:#64748b;padding:25px}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>MF BACBO 24H</h1>
+
+<div class="sub">Painel de análise e simulação</div>
+
+<p><small>Modo de demonstração • Sem apostas reais</small></p>
+
+</header>
+
+<div class="card">
+
+<h2>📊 Estatísticas</h2>
+
+<div class="stats">
+
+<div class="stat"><strong id="banker">0</strong><small>BANKER</small></div>
+
+<div class="stat"><strong id="player">0</strong><small>PLAYER</small></div>
+
+<div class="stat"><strong id="tie">0</strong><small>TIE</small></div>
+
+</div>
+
+<p>Total de rodadas: <strong id="total">0</strong></p>
+
+</div>
+
+<div class="card">
+
+<h2>🎲 Registrar resultado</h2>
+
+<p><small>Selecione o resultado observado na plataforma.</small></p>
+
+<div class="buttons">
+
+<button class="banker" onclick="add('B')">BANKER</button>
+
+<button class="player" onclick="add('P')">PLAYER</button>
+
+<button class="tie" onclick="add('T')">TIE</button>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>📈 Histórico</h2>
+
+<div class="history" id="history">Nenhum resultado registrado.</div>
+
+</div>
+
+<div class="card">
+
+<h2>💰 Simulação fictícia</h2>
+
+<label>Saldo inicial (R$)</label>
+
+<input id="initial" type="number" value="100" min="0">
+
+<label>Valor por simulação (R$)</label>
+
+<input id="stake" type="number" value="2" min="0.01" step="0.01">
+
+<label>Stop loss (R$)</label>
+
+<input id="loss" type="number" value="20" min="0">
+
+<label>Stop gain (R$)</label>
+
+<input id="gain" type="number" value="20" min="0">
+
+<button class="action" onclick="startSim()">Iniciar simulação</button>
+
+<p>Saldo fictício: <strong id="balance">R$ 100,00</strong></p>
+
+<p>Resultado simulado: <strong id="profit">R$ 0,00</strong></p>
+
+<p id="status">Aguardando configuração.</p>
+
+</div>
+
+<div class="card">
+
+<h2>⚠️ Análise</h2>
+
+<p id="analysis">Registre resultados para visualizar as frequências observadas.</p>
+
+<small>Frequências passadas não garantem nem preveem resultados futuros.</small>
+
+</div>
+
+<button class="secondary" onclick="resetAll()">Limpar histórico e reiniciar</button>
+
+<footer>MF BACBO 24H • Versão 1.0</footer>
+
+<script>
+
+let results=[];
+
+let balance=100, initial=100, profit=0;
+
+let active=false, stopped=false;
+
+function add(v){
+
+ results.push(v);
+
+ update();
+
+}
+
+function update(){
+
+ let b=results.filter(x=>x==='B').length;
+
+ let p=results.filter(x=>x==='P').length;
+
+ let t=results.filter(x=>x==='T').length;
+
+ document.getElementById('banker').textContent=b;
+
+ document.getElementById('player').textContent=p;
+
+ document.getElementById('tie').textContent=t;
+
+ document.getElementById('total').textContent=results.length;
+
+ document.getElementById('history').innerHTML=results.slice().reverse().map(x=>
+
+ '<span class="ball" style="background:'+
+
+ (x==='B'?'#dc4545':x==='P'?'#2675df':'#269b69')+'">'+x+'</span>'
+
+ ).join('')||'Nenhum resultado registrado.';
+
+ let n=results.length;
+
+ document.getElementById('analysis').textContent=n?
+
+ 'Banker: '+(b/n*100).toFixed(1)+'% | Player: '+(p/n*100).toFixed(1)+'% | Tie: '+(t/n*100).toFixed(1)+'%.':
+
+ 'Registre resultados para visualizar as frequências observadas.';
+
+}
+
+function startSim(){
+
+ initial=Number(document.getElementById('initial').value);
+
+ if(!Number.isFinite(initial)||initial<=0){
+
+  alert('Informe um saldo inicial válido.');return;
+
+ }
+
+ balance=initial;profit=0;active=true;stopped=false;
+
+ display();
+
+ document.getElementById('status').textContent='Simulação iniciada. Os resultados são apenas fictícios.';
+
+}
+
+function display(){
+
+ document.getElementById('balance').textContent='R$ '+balance.toFixed(2);
+
+ document.getElementById('profit').textContent='R$ '+profit.toFixed(2);
+
+}
+
+function resetAll(){
+
+ if(!confirm('Deseja apagar todo o histórico?'))return;
+
+ results=[];balance=100;initial=100;profit=0;active=false;stopped=false;
+
+ document.getElementById('initial').value=100;
+
+ document.getElementById('status').textContent='Aguardando configuração.';
+
+ update();display();
+
+}
+
+update();display();
+
+</script>
+
+</body>
+
+</html>
